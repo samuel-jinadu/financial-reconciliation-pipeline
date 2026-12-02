@@ -1,0 +1,67 @@
+{
+	"name": "Azure Fabric Local",
+	"image": "mcr.microsoft.com/devcontainers/base:trixie",
+	"runArgs": [
+		"--privileged"
+	],
+	"forwardPorts": [
+		8443,
+		8444,
+		8445,
+		9443,
+		1433,
+		8085,
+		8585
+	],
+	"portsAttributes": {
+		"8443": {
+			"label": "Entra Emulator",
+			"onAutoForward": "silent"
+		},
+		"8444": {
+			"label": "Key Vault Emulator",
+			"onAutoForward": "silent"
+		},
+		"8445": {
+			"label": "ARM Emulator",
+			"onAutoForward": "silent"
+		},
+		"9443": {
+			"label": "Fabric Emulator & Portal",
+			"onAutoForward": "notify"
+		},
+		"1433": {
+			"label": "SQL Server Warehouse",
+			"onAutoForward": "silent"
+		},
+		"8085": {
+			"label": "Airflow UI",
+			"onAutoForward": "silent"
+		},
+		"8585": {
+			"label": "OpenMetadata UI",
+			"onAutoForward": "silent"
+		}
+	},
+	"features": {
+		"ghcr.io/devcontainers/features/docker-in-docker:2": {
+			"enableNonRootDocker": "true",
+			"moby": "false"
+		},
+		"ghcr.io/devcontainers/features/azure-cli:1": {},
+		"ghcr.io/devcontainers/features/terraform:1": {},
+		"ghcr.io/devcontainers/features/python:1": {},
+		"ghcr.io/va-h/devcontainers-features/uv:1": {}
+	},
+	"postCreateCommand": "bash .devcontainer/install.sh",
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"ms-mssql.mssql",
+				"ms-python.python",
+				"hashicorp.terraform",
+				"ms-azuretools.vscode-docker"
+			]
+		}
+	}
+}
