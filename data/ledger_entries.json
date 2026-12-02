@@ -1,6 +1,0 @@
-[
-  {"transactionId": "TXN-1001", "accountId": "CUST-A", "debitAmount": 150.00, "postingDate": "2026-11-15"},
-  {"transactionId": "TXN-1002", "accountId": "CUST-B", "debitAmount": 250.00, "postingDate": "2026-11-15"},
-  {"transactionId": "TXN-1003", "accountId": "CUST-C", "debitAmount": 75.00, "postingDate": "2026-11-15"},
-  {"transactionId": "TXN-9999", "accountId": "CUST-X", "debitAmount": 500.00, "postingDate": "2026-11-15"}
-]
