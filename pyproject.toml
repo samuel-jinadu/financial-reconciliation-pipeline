@@ -1,0 +1,19 @@
+[project]
+name = "auto-fin-reconciliation-pipeline"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "azure-storage-blob>=12.31.1",
+    "mssql-python>=1.19.0",
+    "pytest>=9.2.0",
+    "pyyaml>=6.0.4",
+    "requests>=2.34.2",
+]
+
+[dependency-groups]
+dev = [
+    "black>=26.10.1",
+    "ruff>=0.17.6",
+    "shellcheck-py>=0.11.0.1",
+    "shfmt-py>=4.2.0",
+]
