@@ -35,13 +35,12 @@ try:
         connection_verify=False,
     )
 
-    # Upload both CSVs and JSONs -- the Copy activity will pick them apart
     for path in list(DATA_PATH.glob("*.csv")) + list(DATA_PATH.glob("*.json")):
         if not path.is_file():
             continue
         blob_client = blob_service_client.get_blob_client(
             container=WORKSPACE_NAME,
-            blob=f"RetailLakehouse.Lakehouse/Files/{path.name}",
+            blob=f"FinLakehouse.Lakehouse/Files/{path.name}",
         )
         with open(path, "rb") as data:
             blob_client.upload_blob(data, overwrite=True)

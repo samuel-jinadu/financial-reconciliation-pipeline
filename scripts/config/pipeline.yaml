@@ -25,34 +25,12 @@ properties:
                   artifactId: ${LAKEHOUSE_ID}
         sink:
           type: LakehouseTableSink
-          writeBehavior: insert
+          tableActionOption: Overwrite
+          table: BronzeGateway
           datasetSettings:
-            type: DataWarehouseTable
+            type: LakehouseTable
             typeProperties:
-              schema: dbo
               table: BronzeGateway
-            linkedService:
-              name: FinWarehouse
-              properties:
-                type: DataWarehouse
-                typeProperties:
-                  workspaceId: ${WORKSPACE_ID}
-                  artifactId: ${WAREHOUSE_ID}
-
-    - name: CopyLedger
-      type: Copy
-      typeProperties:
-        source:
-          type: JsonSource
-          formatSettings:
-            type: JsonReadSettings
-          datasetSettings:
-            type: Json
-            typeProperties:
-              location:
-                type: LakehouseLocation
-                folderPath: Files
-                fileName: ledger_entries.json
             linkedService:
               name: FinLakehouse
               properties:
@@ -60,18 +38,9 @@ properties:
                 typeProperties:
                   workspaceId: ${WORKSPACE_ID}
                   artifactId: ${LAKEHOUSE_ID}
-        sink:
-          type: LakehouseTableSink
-          writeBehavior: insert
-          datasetSettings:
-            type: DataWarehouseTable
-            typeProperties:
-              schema: dbo
-              table: BronzeLedger
-            linkedService:
-              name: FinWarehouse
-              properties:
-                type: DataWarehouse
-                typeProperties:
-                  workspaceId: ${WORKSPACE_ID}
-                  artifactId: ${WAREHOUSE_ID}
+
+    - name: IngestLedger
+      type: TridentNotebook
+      typeProperties:
+        notebookId: ${NOTEBOOK_ID}
+        workspaceId: ${WORKSPACE_ID}

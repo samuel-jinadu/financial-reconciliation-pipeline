@@ -15,39 +15,71 @@ from fabric_resources import (
 )
 
 
-def yaml_to_json(yaml_path, **variables):
-    raw = Path(yaml_path).read_text(encoding="utf-8")
-    rendered = Template(raw).substitute(**variables)
-    return json.dumps(yaml.safe_load(rendered), indent=2)
+def render_template(file_path: Path, **variables) -> str:
+    raw = file_path.read_text(encoding="utf-8")
+    return Template(raw).substitute(**variables)
+
+
+def b64(text: str) -> str:
+    return base64.b64encode(text.encode("utf-8")).decode("utf-8")
 
 
 headers = get_headers()
 SCRIPT_DIR = Path(__file__).resolve().parent
 PIPELINE_YAML_PATH = SCRIPT_DIR / "config" / "pipeline.yaml"
+NOTEBOOK_PY_PATH = SCRIPT_DIR / "notebooks" / "ingest_ledger.py"
 
 workspace_id = get_or_create_workspace(WORKSPACE_NAME)
 lakehouse_id = get_or_create_item(workspace_id, "FinLakehouse", "Lakehouse")
-warehouse_id = get_or_create_item(workspace_id, "FinWarehouse", "Warehouse")
+notebook_id = get_or_create_item(workspace_id, "IngestLedger", "Notebook")
 pipeline_id = get_or_create_item(workspace_id, "Ingest Pipeline", "DataPipeline")
 
-pipeline_content = yaml_to_json(
+# 1. Update Notebook Definition
+nb_code = render_template(
+    NOTEBOOK_PY_PATH,
+    WORKSPACE_ID=workspace_id,
+    LAKEHOUSE_ID=lakehouse_id,
+)
+platform_meta = json.dumps({
+    "version": "2.0",
+    "$schema": "https://microsoft.com",
+    "config": {"logicalId": "11111111-2222-3333-4444-555555555555"},
+    "metadata": {"type": "Notebook", "displayName": "IngestLedger"},
+})
+
+nb_resp = requests.post(
+    f"{BASE_URL}/workspaces/{workspace_id}/items/{notebook_id}/updateDefinition",
+    headers=headers,
+    json={"definition": {"parts": [
+        {"path": "notebook-content.py", "payload": b64(nb_code), "payloadType": "InlineBase64"},
+        {"path": ".platform", "payload": b64(platform_meta), "payloadType": "InlineBase64"},
+    ]}},
+    verify=False,
+)
+nb_resp.raise_for_status()
+print("Update notebook definition:", nb_resp.status_code)
+
+# 2. Update Pipeline Definition
+rendered_yaml = render_template(
     PIPELINE_YAML_PATH,
     WORKSPACE_ID=workspace_id,
     LAKEHOUSE_ID=lakehouse_id,
-    WAREHOUSE_ID=warehouse_id,
+    NOTEBOOK_ID=notebook_id,
 )
+pipeline_content = json.dumps(yaml.safe_load(rendered_yaml), indent=2)
 
-encoded = base64.b64encode(pipeline_content.encode("utf-8")).decode("utf-8")
 def_resp = requests.post(
     f"{BASE_URL}/workspaces/{workspace_id}/items/{pipeline_id}/updateDefinition",
     headers=headers,
     json={"definition": {"parts": [
-        {"path": "pipeline-content.json", "payload": encoded, "payloadType": "InlineBase64"}
+        {"path": "pipeline-content.json", "payload": b64(pipeline_content), "payloadType": "InlineBase64"}
     ]}},
     verify=False,
 )
-print("Update definition:", def_resp.status_code, def_resp.text)
+def_resp.raise_for_status()
+print("Update pipeline definition:", def_resp.status_code)
 
+# 3. Trigger and Poll Pipeline
 print("Triggering Pipeline...")
 resp = requests.post(
     f"{BASE_URL}/workspaces/{workspace_id}/items/{pipeline_id}/jobs/instances?jobType=Pipeline",
@@ -66,7 +98,8 @@ while status in ("Running", "NotStarted", "InProgress"):
     time.sleep(2)
     poll = requests.get(
         f"{BASE_URL}/workspaces/{workspace_id}/items/{pipeline_id}/jobs/instances/{job_id}",
-        headers=headers, verify=False,
+        headers=headers,
+        verify=False,
     ).json()
     status = poll.get("status")
     print(f"Current status: {status}")
