@@ -44,3 +44,58 @@ properties:
       typeProperties:
         notebookId: ${NOTEBOOK_ID}
         workspaceId: ${WORKSPACE_ID}
+    - name: Reconcile
+      type: Script
+      dependsOn:
+        - activity: CopyGateway
+          dependencyConditions:
+            - Succeeded
+        - activity: IngestLedger
+          dependencyConditions:
+            - Succeeded
+      typeProperties:
+        scripts:
+          - type: NonQuery
+            text: |
+              -- Clear Silver tables (idempotency deferred to Milestone 4)
+              TRUNCATE TABLE dbo.ReconciledTransactions;
+              TRUNCATE TABLE dbo.Discrepancies;
+
+              -- Full outer join: union of both source systems
+              INSERT INTO dbo.ReconciledTransactions
+                  (TransactionID, CustomerID, GatewayAmount, LedgerAmount, Status)
+              SELECT
+                  COALESCE(g.[transaction_id], l.[transactionId]) AS TransactionID,
+                  COALESCE(g.[customer_id], l.[accountId]) AS CustomerID,
+                  g.[amount]      AS GatewayAmount,
+                  l.[debitAmount] AS LedgerAmount,
+                  CASE
+                      WHEN g.[transaction_id] IS NULL THEN 'Missing in Gateway'
+                      WHEN l.[transactionId] IS NULL THEN 'Missing in Ledger'
+                      WHEN ABS(ISNULL(g.[amount], 0) - ISNULL(l.[debitAmount], 0)) > 0.01 THEN 'Amount Mismatch'
+                      ELSE 'Matched'
+                  END AS Status
+              FROM [FinLakehouse].[dbo].[BronzeGateway] g
+              FULL OUTER JOIN [FinLakehouse].[dbo].[BronzeLedger] l
+                  ON g.[transaction_id] = l.[transactionId];
+
+              -- Derive discrepancies from the classified rows
+              -- ExpectedAmount = what the gateway says should have happened
+              -- ActualAmount   = what the ledger recorded
+              INSERT INTO dbo.Discrepancies
+                  (TransactionID, DiscrepancyType, ExpectedAmount, ActualAmount, Difference)
+              SELECT
+                  TransactionID,
+                  Status,
+                  GatewayAmount,
+                  LedgerAmount,
+                  ISNULL(GatewayAmount, 0) - ISNULL(LedgerAmount, 0) AS Difference
+              FROM dbo.ReconciledTransactions
+              WHERE Status <> 'Matched';
+        linkedService:
+          name: FinWarehouse
+          properties:
+            type: DataWarehouse
+            typeProperties:
+              workspaceId: ${WORKSPACE_ID}
+              artifactId: ${WAREHOUSE_ID}

@@ -31,6 +31,7 @@ NOTEBOOK_PY_PATH = SCRIPT_DIR / "notebooks" / "ingest_ledger.py"
 
 workspace_id = get_or_create_workspace(WORKSPACE_NAME)
 lakehouse_id = get_or_create_item(workspace_id, "FinLakehouse", "Lakehouse")
+warehouse_id = get_or_create_item(workspace_id, "FinWarehouse", "Warehouse")
 notebook_id = get_or_create_item(workspace_id, "IngestLedger", "Notebook")
 pipeline_id = get_or_create_item(workspace_id, "Ingest Pipeline", "DataPipeline")
 
@@ -64,6 +65,7 @@ rendered_yaml = render_template(
     PIPELINE_YAML_PATH,
     WORKSPACE_ID=workspace_id,
     LAKEHOUSE_ID=lakehouse_id,
+    WAREHOUSE_ID=warehouse_id,
     NOTEBOOK_ID=notebook_id,
 )
 pipeline_content = json.dumps(yaml.safe_load(rendered_yaml), indent=2)

@@ -37,3 +37,33 @@ print(f"Row count: {cur.fetchone()[0]}")
 cur.execute("SELECT TOP 5 * FROM dbo.BronzeLedger")
 for r in cur.fetchall():
     print(r)
+
+conn.close()
+
+print("\n=== Silver Layer (in FinWarehouse) ===")
+
+conn = mssql_python.connect(
+    f"SERVER={WORKSPACE_NAME}.127.0.0.1.nip.io,1433;DATABASE=FinWarehouse;Encrypt=no;",
+    token_provider=StaticTokenProvider(SQL_TOKEN),
+    autocommit=True,
+)
+cur = conn.cursor()
+
+print("\n--- ReconciledTransactions ---")
+cur.execute("SELECT Status, COUNT(*) FROM dbo.ReconciledTransactions GROUP BY Status ORDER BY Status")
+for row in cur.fetchall():
+    print(f"  {row[0]}: {row[1]}")
+
+print("\n--- Discrepancies (dollar exposure) ---")
+cur.execute("""
+    SELECT TransactionID, DiscrepancyType, ExpectedAmount, ActualAmount, Difference
+    FROM dbo.Discrepancies ORDER BY TransactionID
+""")
+for row in cur.fetchall():
+    print(f"  {row[0]:<12} {row[1]:<22} Expected={row[2]} Actual={row[3]} Diff={row[4]}")
+
+cur.execute("SELECT SUM(ABS(Difference)) FROM dbo.Discrepancies")
+total_exposure = cur.fetchone()[0]
+print(f"\nTotal dollar exposure: ${total_exposure:,.2f}")
+
+conn.close()
