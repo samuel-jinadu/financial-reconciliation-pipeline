@@ -12,7 +12,7 @@ from fabric_resources import (
     WORKSPACE_NAME,
     get_headers,
     get_or_create_item,
-    get_or_create_workspace
+    get_or_create_workspace,
 )
 
 
@@ -44,20 +44,34 @@ nb_code = render_template(
     WORKSPACE_ID=workspace_id,
     LAKEHOUSE_ID=lakehouse_id,
 )
-platform_meta = json.dumps({
-    "version": "2.0",
-    "$schema": "https://microsoft.com",
-    "config": {"logicalId": "11111111-2222-3333-4444-555555555555"},
-    "metadata": {"type": "Notebook", "displayName": "IngestLedger"},
-})
+platform_meta = json.dumps(
+    {
+        "version": "2.0",
+        "$schema": "https://microsoft.com",
+        "config": {"logicalId": "11111111-2222-3333-4444-555555555555"},
+        "metadata": {"type": "Notebook", "displayName": "IngestLedger"},
+    }
+)
 
 nb_resp = requests.post(
     f"{BASE_URL}/workspaces/{workspace_id}/items/{notebook_id}/updateDefinition",
     headers=headers,
-    json={"definition": {"parts": [
-        {"path": "notebook-content.py", "payload": b64(nb_code), "payloadType": "InlineBase64"},
-        {"path": ".platform", "payload": b64(platform_meta), "payloadType": "InlineBase64"},
-    ]}},
+    json={
+        "definition": {
+            "parts": [
+                {
+                    "path": "notebook-content.py",
+                    "payload": b64(nb_code),
+                    "payloadType": "InlineBase64",
+                },
+                {
+                    "path": ".platform",
+                    "payload": b64(platform_meta),
+                    "payloadType": "InlineBase64",
+                },
+            ]
+        }
+    },
     verify=False,
 )
 nb_resp.raise_for_status()
@@ -77,18 +91,26 @@ rendered_yaml = render_template(
     LAKEHOUSE_ID=lakehouse_id,
     WAREHOUSE_ID=warehouse_id,
     NOTEBOOK_ID=notebook_id,
-    FABRIC_URL=BASE_URL, 
+    FABRIC_URL=BASE_URL,
     FABRIC_TOKEN=TOKEN,
-    SQL_ENDPOINT_ID=SQL_ENDPOINT_ID
+    SQL_ENDPOINT_ID=SQL_ENDPOINT_ID,
 )
 pipeline_content = json.dumps(yaml.safe_load(rendered_yaml), indent=2)
 
 def_resp = requests.post(
     f"{BASE_URL}/workspaces/{workspace_id}/items/{pipeline_id}/updateDefinition",
     headers=headers,
-    json={"definition": {"parts": [
-        {"path": "pipeline-content.json", "payload": b64(pipeline_content), "payloadType": "InlineBase64"}
-    ]}},
+    json={
+        "definition": {
+            "parts": [
+                {
+                    "path": "pipeline-content.json",
+                    "payload": b64(pipeline_content),
+                    "payloadType": "InlineBase64",
+                }
+            ]
+        }
+    },
     verify=False,
 )
 def_resp.raise_for_status()
@@ -112,7 +134,8 @@ resp = requests.post(
 )
 resp.raise_for_status()
 job_id = (
-    resp.json().get("id") if resp.text
+    resp.json().get("id")
+    if resp.text
     else resp.headers.get("Location", "").rstrip("/").split("/")[-1]
 )
 print(f"Job ID: {job_id}")

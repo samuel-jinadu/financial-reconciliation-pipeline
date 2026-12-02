@@ -13,7 +13,9 @@ class StaticTokenProvider:
         self._token = t
 
     def get_token(self, *a, **k):
-        return type("Token", (), {"token": self._token, "expires_on": int(time.time()) + 3600})()
+        return type(
+            "Token", (), {"token": self._token, "expires_on": int(time.time()) + 3600}
+        )()
 
 
 # Connecting to FinLakehouse triggers automatic Delta-to-SQL reflection
@@ -53,7 +55,9 @@ conn = mssql_python.connect(
 cur = conn.cursor()
 
 print("\n--- ReconciledTransactions ---")
-cur.execute("SELECT Status, COUNT(*) FROM dbo.ReconciledTransactions GROUP BY Status ORDER BY Status")
+cur.execute(
+    "SELECT Status, COUNT(*) FROM dbo.ReconciledTransactions GROUP BY Status ORDER BY Status"
+)
 for row in cur.fetchall():
     print(f"  {row[0]}: {row[1]}")
 
@@ -63,7 +67,9 @@ cur.execute("""
     FROM dbo.Discrepancies ORDER BY TransactionID
 """)
 for row in cur.fetchall():
-    print(f"  {row[0]:<12} {row[1]:<22} Expected={row[2]} Actual={row[3]} Diff={row[4]}")
+    print(
+        f"  {row[0]:<12} {row[1]:<22} Expected={row[2]} Actual={row[3]} Diff={row[4]}"
+    )
 
 cur.execute("SELECT SUM(ABS(Difference)) FROM dbo.Discrepancies")
 total_exposure = cur.fetchone()[0]
