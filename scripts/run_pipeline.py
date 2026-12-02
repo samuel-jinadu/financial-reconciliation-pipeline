@@ -3,6 +3,7 @@ import json
 import time
 from pathlib import Path
 from string import Template
+import os
 
 import requests
 import yaml
@@ -11,7 +12,7 @@ from fabric_resources import (
     WORKSPACE_NAME,
     get_headers,
     get_or_create_item,
-    get_or_create_workspace,
+    get_or_create_workspace
 )
 
 
@@ -34,6 +35,8 @@ lakehouse_id = get_or_create_item(workspace_id, "FinLakehouse", "Lakehouse")
 warehouse_id = get_or_create_item(workspace_id, "FinWarehouse", "Warehouse")
 notebook_id = get_or_create_item(workspace_id, "IngestLedger", "Notebook")
 pipeline_id = get_or_create_item(workspace_id, "Ingest Pipeline", "DataPipeline")
+
+TOKEN = os.getenv("TOKEN")
 
 # 1. Update Notebook Definition
 nb_code = render_template(
@@ -61,12 +64,22 @@ nb_resp.raise_for_status()
 print("Update notebook definition:", nb_resp.status_code)
 
 # 2. Update Pipeline Definition
+lh_resp = requests.get(
+    f"{BASE_URL}/workspaces/{workspace_id}/lakehouses/{lakehouse_id}",
+    headers={"Authorization": f"Bearer {TOKEN}"},
+    verify=False,
+)
+lh_resp.raise_for_status()
+SQL_ENDPOINT_ID = lh_resp.json()["properties"]["sqlEndpointProperties"]["id"]
 rendered_yaml = render_template(
     PIPELINE_YAML_PATH,
     WORKSPACE_ID=workspace_id,
     LAKEHOUSE_ID=lakehouse_id,
     WAREHOUSE_ID=warehouse_id,
     NOTEBOOK_ID=notebook_id,
+    FABRIC_URL=BASE_URL, 
+    FABRIC_TOKEN=TOKEN,
+    SQL_ENDPOINT_ID=SQL_ENDPOINT_ID
 )
 pipeline_content = json.dumps(yaml.safe_load(rendered_yaml), indent=2)
 
@@ -81,7 +94,16 @@ def_resp = requests.post(
 def_resp.raise_for_status()
 print("Update pipeline definition:", def_resp.status_code)
 
+refresh_resp = requests.post(
+    f"{BASE_URL}/workspaces/{workspace_id}/sqlEndpoints/{SQL_ENDPOINT_ID}/refreshMetadata",
+    headers={"Authorization": f"Bearer {TOKEN}"},
+    verify=False,
+)
+refresh_resp.raise_for_status()
+
+
 # 3. Trigger and Poll Pipeline
+
 print("Triggering Pipeline...")
 resp = requests.post(
     f"{BASE_URL}/workspaces/{workspace_id}/items/{pipeline_id}/jobs/instances?jobType=Pipeline",

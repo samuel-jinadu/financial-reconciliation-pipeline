@@ -38,7 +38,10 @@ cur.execute("SELECT TOP 5 * FROM dbo.BronzeLedger")
 for r in cur.fetchall():
     print(r)
 
-conn.close()
+try:
+    conn.close()
+except Exception:
+    pass
 
 print("\n=== Silver Layer (in FinWarehouse) ===")
 
@@ -66,4 +69,7 @@ cur.execute("SELECT SUM(ABS(Difference)) FROM dbo.Discrepancies")
 total_exposure = cur.fetchone()[0]
 print(f"\nTotal dollar exposure: ${total_exposure:,.2f}")
 
-conn.close()
+try:
+    conn.close()
+except Exception:
+    pass
