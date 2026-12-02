@@ -1,0 +1,16 @@
+.venv
+push.sh
+project_snapshot.txt
+.vscode
+pack.sh
+
+.env
+__pycache__
+.ruff_cache
+
+.terraform/
+*.tfstate
+*.tfstate.backup
+.terraform.lock.hcl
+
+fabric-emulator/
