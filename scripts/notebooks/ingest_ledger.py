@@ -14,7 +14,9 @@
 
 # CELL ********************
 
-path = "abfss://${WORKSPACE_ID}@://microsoft.com{LAKEHOUSE_ID}/Files/ledger_entries.json"
+landing = "abfs://${WORKSPACE_ID}@onelake.dfs.fabric.microsoft.com/${LAKEHOUSE_ID}/Files/ledger_entries.jsonl"
+bronze = "abfs://${WORKSPACE_ID}@onelake.dfs.fabric.microsoft.com/${LAKEHOUSE_ID}/Tables/BronzeLedger"
 
-df = spark.read.option("multiLine", True).json(path)
-df.write.format("delta").mode("overwrite").saveAsTable("BronzeLedger")
+df = spark.read.json(landing)
+df.write.format("delta").mode("overwrite").save(bronze)
+print("BronzeLedger rows:", df.count())
